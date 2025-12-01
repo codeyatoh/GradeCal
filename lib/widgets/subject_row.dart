@@ -58,6 +58,22 @@ class _SubjectRowState extends State<SubjectRow>
     super.dispose();
   }
 
+  /// Format grade display based on mode
+  /// Percentage mode: show as whole number if no decimals (90 instead of 90.0)
+  /// Direct grade mode: show with decimals (2.5)
+  String _formatGradeDisplay(double grade) {
+    if (widget.mode == 'percentage') {
+      // For percentage, show whole number if it's a whole number
+      if (grade == grade.roundToDouble()) {
+        return grade.toInt().toString();
+      }
+      return grade.toString();
+    } else {
+      // For direct grade, always show with appropriate precision
+      return grade.toString();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return FadeTransition(
@@ -124,22 +140,18 @@ class _SubjectRowState extends State<SubjectRow>
                                 ),
                               ),
                               TextField(
-                                controller:
-                                    TextEditingController(
-                                        text: widget.subject.units == 0
-                                            ? ''
-                                            : widget.subject.units.toString(),
-                                      )
-                                      ..selection = TextSelection.fromPosition(
-                                        TextPosition(
-                                          offset:
-                                              (widget.subject.units == 0
-                                                      ? ''
-                                                      : widget.subject.units
-                                                            .toString())
-                                                  .length,
-                                        ),
-                                      ),
+                                controller: TextEditingController(
+                                  text: widget.subject.units == 0
+                                      ? ''
+                                      : widget.subject.units.toString(),
+                                )..selection = TextSelection.fromPosition(
+                                    TextPosition(
+                                      offset: (widget.subject.units == 0
+                                              ? ''
+                                              : widget.subject.units.toString())
+                                          .length,
+                                    ),
+                                  ),
                                 onChanged: (value) {
                                   widget.onChange(
                                     widget.subject.copyWith(
@@ -149,8 +161,8 @@ class _SubjectRowState extends State<SubjectRow>
                                 },
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
+                                  decimal: true,
+                                ),
                                 decoration: const InputDecoration(
                                   hintText: '3',
                                 ),
@@ -183,33 +195,59 @@ class _SubjectRowState extends State<SubjectRow>
                                 ),
                               ),
                               TextField(
-                                controller:
-                                    TextEditingController(
-                                        text: widget.subject.grade == 0
-                                            ? ''
-                                            : widget.subject.grade.toString(),
-                                      )
-                                      ..selection = TextSelection.fromPosition(
-                                        TextPosition(
-                                          offset:
-                                              (widget.subject.grade == 0
-                                                      ? ''
-                                                      : widget.subject.grade
-                                                            .toString())
-                                                  .length,
-                                        ),
-                                      ),
+                                controller: TextEditingController(
+                                  text: widget.subject.grade == 0
+                                      ? ''
+                                      : _formatGradeDisplay(
+                                          widget.subject.grade),
+                                )..selection = TextSelection.fromPosition(
+                                    TextPosition(
+                                      offset: (widget.subject.grade == 0
+                                              ? ''
+                                              : _formatGradeDisplay(
+                                                  widget.subject.grade))
+                                          .length,
+                                    ),
+                                  ),
                                 onChanged: (value) {
+                                  // Parse and validate input
+                                  final parsedValue = double.tryParse(value);
+                                  if (parsedValue == null) {
+                                    // Allow empty or invalid during typing
+                                    widget.onChange(
+                                      widget.subject.copyWith(grade: 0),
+                                    );
+                                    return;
+                                  }
+
+                                  // Validate based on mode
+                                  double validatedGrade = parsedValue;
+                                  if (widget.mode == 'percentage') {
+                                    // Percentage mode: 0-100
+                                    if (parsedValue > 100) {
+                                      validatedGrade = 100;
+                                    } else if (parsedValue < 0) {
+                                      validatedGrade = 0;
+                                    }
+                                  } else {
+                                    // Direct grade mode: 0-5.0
+                                    if (parsedValue > 5.0) {
+                                      validatedGrade = 5.0;
+                                    } else if (parsedValue < 0) {
+                                      validatedGrade = 0;
+                                    }
+                                  }
+
                                   widget.onChange(
                                     widget.subject.copyWith(
-                                      grade: double.tryParse(value) ?? 0,
+                                      grade: validatedGrade,
                                     ),
                                   );
                                 },
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
+                                  decimal: true,
+                                ),
                                 decoration: InputDecoration(
                                   hintText: widget.mode == 'percentage'
                                       ? '85'

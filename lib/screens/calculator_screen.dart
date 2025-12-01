@@ -162,7 +162,17 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                   Center(
                     child: ModeToggle(
                       mode: mode,
-                      onChange: (val) => setState(() => mode = val),
+                      onChange: (val) {
+                        setState(() {
+                          mode = val;
+                          // Clear all grade values when switching modes to prevent
+                          // percentage grades (0-100) from being confused with
+                          // direct grades (1.0-5.0)
+                          for (var subject in subjects) {
+                            subject.grade = 0;
+                          }
+                        });
+                      },
                     ),
                   ),
                   const SizedBox(height: 24),
